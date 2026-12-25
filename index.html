@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Receptionist Simulator — Missed-Call Rescue &amp; Booking Demo</title>
+<meta name="description" content="Offline simulator of an AI phone receptionist for clinics and small businesses: English + Roman Urdu intent detection, booking flow, emergency escalation, missed-call rescue templates, lead scoring and analytics.">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📞</text></svg>">
+</head>
+<body>
+<a class="skip-link" href="#simulator">Skip to call simulator</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-icon" aria-hidden="true">📞</span>
+    <div>
+      <h1>AI Receptionist Simulator</h1>
+      <p>Never miss a booking call again — simulate, score &amp; rescue every call.</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="save-indicator" class="save-indicator" role="status">Saved locally ✓</span>
+    <button id="theme-toggle" type="button" class="btn btn-ghost" aria-pressed="false">🌙 Dark</button>
+  </div>
+</header>
+
+<p class="honest-note">
+  <strong>Honest scope:</strong> this is an offline <em>simulator</em> of a phone receptionist's call flow.
+  It places no real calls and needs no API keys — it shows exactly how intent detection, booking,
+  escalation and missed-call rescue would behave for a clinic or small business.
+</p>
+
+<main class="layout">
+
+  <!-- ============ Left column: business + rescue ============ -->
+  <div class="column">
+    <section class="card" aria-labelledby="preset-heading">
+      <h2 id="preset-heading">1 · Choose a business</h2>
+      <div id="preset-grid" class="preset-grid" role="group" aria-label="Business presets"></div>
+
+      <form id="business-form" novalidate>
+        <label>Business name
+          <input id="biz-name" type="text" autocomplete="organization" maxlength="80">
+        </label>
+        <div class="form-row">
+          <label>Phone
+            <input id="biz-phone" type="tel" autocomplete="tel" placeholder="0300 1234567">
+          </label>
+          <label>City
+            <input id="biz-city" type="text" maxlength="40">
+          </label>
+        </div>
+        <label>Opening hours
+          <input id="biz-hours" type="text" maxlength="120">
+        </label>
+        <label>Address
+          <input id="biz-address" type="text" maxlength="160">
+        </label>
+      </form>
+      <div id="validation-box" class="validation-box" role="alert" aria-live="polite"></div>
+      <h3>Services the receptionist can book</h3>
+      <ul id="service-list" class="service-list"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="rescue-heading">
+      <h2 id="rescue-heading">3 · Missed-call rescue</h2>
+      <p class="muted">A missed call is a missed customer. Generate the follow-up message you'd send within minutes.</p>
+      <form id="rescue-form" novalidate>
+        <div class="form-row">
+          <label>Caller name (optional)
+            <input id="rescue-name" type="text" placeholder="Sara" maxlength="40">
+          </label>
+          <label>Caller phone (for WhatsApp link)
+            <input id="rescue-phone" type="tel" placeholder="0300 9998887">
+          </label>
+        </div>
+        <label>Why was the call missed?
+          <select id="rescue-reason">
+            <option value="missed">We missed the call</option>
+            <option value="after_hours">Called outside opening hours</option>
+            <option value="busy">Line was busy</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary">Generate rescue messages</button>
+        <p id="rescue-error" class="error-text" role="alert"></p>
+      </form>
+      <div id="rescue-output" hidden>
+        <h3>SMS <span id="sms-meta" class="muted"></span></h3>
+        <pre id="rescue-sms" class="template-box"></pre>
+        <button type="button" class="btn btn-small" data-copy="rescue-sms">Copy SMS</button>
+        <h3>WhatsApp (English)</h3>
+        <pre id="rescue-wa-en" class="template-box"></pre>
+        <button type="button" class="btn btn-small" data-copy="rescue-wa-en">Copy WhatsApp EN</button>
+        <h3>WhatsApp (Roman Urdu)</h3>
+        <pre id="rescue-wa-ur" class="template-box"></pre>
+        <button type="button" class="btn btn-small" data-copy="rescue-wa-ur">Copy WhatsApp UR</button>
+        <p><a id="rescue-wa-link" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener" hidden>Open in WhatsApp ↗</a></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ Right column: simulator + summary + analytics ============ -->
+  <div class="column">
+    <section class="card" id="simulator" aria-labelledby="sim-heading">
+      <h2 id="sim-heading">2 · Live call simulator</h2>
+      <div class="sim-controls">
+        <label class="grow">Caller scenario
+          <select id="scenario-select"></select>
+        </label>
+        <button id="btn-play" type="button" class="btn btn-primary">▶ Play scenario</button>
+        <button id="btn-step" type="button" class="btn">Step</button>
+        <button id="btn-new-call" type="button" class="btn">↻ New free call</button>
+        <button id="btn-end-call" type="button" class="btn btn-danger">End call</button>
+      </div>
+      <p class="call-status-line">
+        <span id="call-status" class="status-pill status-active">No call yet</span>
+        <span id="call-meta" class="muted"></span>
+      </p>
+
+      <div id="transcript" class="transcript" aria-live="polite" aria-label="Call transcript"></div>
+
+      <div class="chips" role="group" aria-label="Quick caller phrases">
+        <button type="button" class="chip" data-say="I want to book an appointment">📅 Book appointment</button>
+        <button type="button" class="chip" data-say="Charges kitne hain?">💰 Charges kitne hain?</button>
+        <button type="button" class="chip" data-say="Kab khulta hai?">🕐 Kab khulta hai?</button>
+        <button type="button" class="chip" data-say="Emergency, shadeed dard hai">🚨 Emergency</button>
+        <button type="button" class="chip" data-say="Insaan se baat karwa dein">🙋 Human please</button>
+      </div>
+
+      <form id="caller-form" class="caller-form">
+        <label class="sr-only" for="caller-input">Type what the caller says</label>
+        <input id="caller-input" type="text" placeholder="Type what the caller says… (English or Roman Urdu)" autocomplete="off" maxlength="300">
+        <button type="submit" class="btn btn-primary">Caller says →</button>
+      </form>
+      <p id="caller-error" class="error-text" role="alert"></p>
+    </section>
+
+    <section class="card" aria-labelledby="summary-heading">
+      <h2 id="summary-heading">Call summary &amp; lead score</h2>
+      <div class="score-row">
+        <div class="score-meter" role="img" aria-label="Lead score meter">
+          <div id="score-fill" class="score-fill" style="width:0%"></div>
+        </div>
+        <strong id="score-label">— / 100</strong>
+        <span id="score-grade" class="status-pill">No call</span>
+      </div>
+      <ul id="score-reasons" class="score-reasons"></ul>
+      <pre id="summary-box" class="template-box">Finish a call (or play a scenario) and the summary will appear here.</pre>
+      <div class="button-row">
+        <button id="btn-copy-summary" type="button" class="btn">Copy summary</button>
+        <button id="btn-export" type="button" class="btn">⬇ Export JSON (calls + analytics)</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="analytics-heading">
+      <h2 id="analytics-heading">Analytics dashboard</h2>
+      <div id="stat-grid" class="stat-grid"></div>
+      <h3>Caller intents detected</h3>
+      <div id="intent-bars" class="intent-bars"></div>
+      <h3>Recent calls</h3>
+      <ul id="history-list" class="history-list"></ul>
+      <div class="button-row">
+        <button id="btn-seed" type="button" class="btn">Load demo history (all scenarios)</button>
+        <button id="btn-clear-history" type="button" class="btn btn-danger">Clear history</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <p>Built by <a href="https://github.com/itxfeem" target="_blank" rel="noopener">Faheem (@itxfeem)</a> in Lahore —
+  AI chatbots &amp; WhatsApp automation for clinics and small businesses. MIT licensed. No data leaves your browser.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
